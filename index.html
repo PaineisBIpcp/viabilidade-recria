@@ -1,0 +1,1189 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Viabilidade Recria · PLUMA</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
+
+  :root {
+    --bg:        #0a0e1a;
+    --surface:   #111827;
+    --card:      #161e2e;
+    --border:    #1f2d42;
+    --accent:    #d4a017;
+    --accent2:   #e8c547;
+    --green:     #22c55e;
+    --red:       #ef4444;
+    --blue:      #3b82f6;
+    --muted:     #4b5563;
+    --text:      #e2e8f0;
+    --text2:     #94a3b8;
+    --female:    #d4a017;
+    --male:      #3b82f6;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Inter', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ─── UPLOAD SCREEN ─── */
+  #upload-screen {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    padding: 2rem;
+    position: relative;
+  }
+
+  .upload-bg {
+    position: fixed;
+    inset: 0;
+    background:
+      radial-gradient(ellipse 60% 50% at 20% 40%, rgba(212,160,23,.07) 0%, transparent 60%),
+      radial-gradient(ellipse 50% 40% at 80% 70%, rgba(59,130,246,.05) 0%, transparent 60%);
+    pointer-events: none;
+  }
+
+  .logo-block {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: .5rem;
+    margin-bottom: 3rem;
+    animation: fadeDown .6s ease both;
+  }
+
+  .logo-icon {
+    width: 56px; height: 56px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    border-radius: 14px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.8rem;
+    box-shadow: 0 0 40px rgba(212,160,23,.3);
+  }
+
+  .logo-name {
+    font-size: 1.4rem;
+    font-weight: 700;
+    letter-spacing: .12em;
+    color: var(--accent2);
+  }
+
+  .logo-sub {
+    font-size: .7rem;
+    font-weight: 500;
+    letter-spacing: .2em;
+    color: var(--text2);
+    text-transform: uppercase;
+  }
+
+  .drop-zone {
+    position: relative;
+    width: 100%;
+    max-width: 520px;
+    animation: fadeUp .7s ease .1s both;
+  }
+
+  .drop-inner {
+    border: 2px dashed var(--border);
+    border-radius: 20px;
+    padding: 3.5rem 2rem;
+    text-align: center;
+    cursor: pointer;
+    transition: border-color .25s, background .25s, transform .25s;
+    background: var(--card);
+  }
+
+  .drop-inner:hover,
+  .drop-inner.drag-over {
+    border-color: var(--accent);
+    background: rgba(212,160,23,.05);
+    transform: translateY(-2px);
+  }
+
+  .drop-icon {
+    font-size: 3rem;
+    margin-bottom: 1rem;
+    display: block;
+    animation: float 3s ease-in-out infinite;
+  }
+
+  .drop-title {
+    font-size: 1.1rem;
+    font-weight: 600;
+    color: var(--text);
+    margin-bottom: .5rem;
+  }
+
+  .drop-sub {
+    font-size: .85rem;
+    color: var(--text2);
+    margin-bottom: 1.5rem;
+  }
+
+  .btn-upload {
+    display: inline-flex;
+    align-items: center;
+    gap: .5rem;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    color: #0a0e1a;
+    font-weight: 700;
+    font-size: .85rem;
+    letter-spacing: .05em;
+    padding: .7rem 1.6rem;
+    border-radius: 10px;
+    border: none;
+    cursor: pointer;
+    transition: opacity .2s, transform .2s;
+  }
+
+  .btn-upload:hover { opacity: .9; transform: translateY(-1px); }
+
+  #file-input { display: none; }
+
+  .format-badge {
+    margin-top: 1.5rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: .5rem;
+    font-size: .75rem;
+    color: var(--muted);
+  }
+
+  .badge {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: .2rem .6rem;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: .7rem;
+    color: var(--accent);
+  }
+
+  /* ─── DASHBOARD ─── */
+  #dashboard { display: none; }
+
+  header {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 1rem 2rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    backdrop-filter: blur(12px);
+  }
+
+  .header-left {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+  }
+
+  .header-logo {
+    width: 36px; height: 36px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    border-radius: 9px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.1rem;
+  }
+
+  .header-title {
+    font-size: 1rem;
+    font-weight: 700;
+    letter-spacing: .06em;
+    color: var(--accent2);
+  }
+
+  .header-subtitle {
+    font-size: .7rem;
+    color: var(--text2);
+    letter-spacing: .1em;
+    text-transform: uppercase;
+  }
+
+  .btn-new {
+    display: flex;
+    align-items: center;
+    gap: .4rem;
+    background: var(--card);
+    border: 1px solid var(--border);
+    color: var(--text2);
+    font-size: .8rem;
+    font-weight: 500;
+    padding: .5rem 1rem;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all .2s;
+  }
+
+  .btn-new:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  .main {
+    padding: 1.5rem 2rem 3rem;
+    max-width: 1400px;
+    margin: 0 auto;
+  }
+
+  /* ─── KPI CARDS ─── */
+  .kpi-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+    animation: fadeUp .5s ease both;
+  }
+
+  .kpi {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 1.2rem 1.4rem;
+    position: relative;
+    overflow: hidden;
+    transition: transform .2s, border-color .2s;
+  }
+
+  .kpi:hover { transform: translateY(-2px); border-color: var(--accent); }
+
+  .kpi::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, var(--accent), transparent);
+  }
+
+  .kpi.blue::before { background: linear-gradient(90deg, var(--blue), transparent); }
+  .kpi.green::before { background: linear-gradient(90deg, var(--green), transparent); }
+  .kpi.red::before { background: linear-gradient(90deg, var(--red), transparent); }
+
+  .kpi-label {
+    font-size: .7rem;
+    text-transform: uppercase;
+    letter-spacing: .12em;
+    color: var(--text2);
+    margin-bottom: .6rem;
+    font-weight: 500;
+  }
+
+  .kpi-value {
+    font-size: 1.8rem;
+    font-weight: 700;
+    font-family: 'JetBrains Mono', monospace;
+    color: var(--accent2);
+    line-height: 1;
+    margin-bottom: .4rem;
+  }
+
+  .kpi.blue .kpi-value { color: var(--blue); }
+  .kpi.green .kpi-value { color: var(--green); }
+  .kpi.red .kpi-value { color: var(--red); }
+
+  .kpi-meta {
+    font-size: .75rem;
+    color: var(--text2);
+  }
+
+  .kpi-icon {
+    position: absolute;
+    right: 1.2rem;
+    top: 1rem;
+    font-size: 1.4rem;
+    opacity: .25;
+  }
+
+  /* ─── SEARCH + FILTER ─── */
+  .toolbar {
+    display: flex;
+    gap: .75rem;
+    margin-bottom: 1.5rem;
+    flex-wrap: wrap;
+    animation: fadeUp .5s ease .05s both;
+  }
+
+  .search-box {
+    flex: 1;
+    min-width: 220px;
+    position: relative;
+  }
+
+  .search-box input {
+    width: 100%;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: .65rem 1rem .65rem 2.5rem;
+    color: var(--text);
+    font-size: .85rem;
+    font-family: 'Inter', sans-serif;
+    outline: none;
+    transition: border-color .2s;
+  }
+
+  .search-box input:focus { border-color: var(--accent); }
+  .search-box input::placeholder { color: var(--muted); }
+
+  .search-icon {
+    position: absolute;
+    left: .8rem; top: 50%;
+    transform: translateY(-50%);
+    color: var(--muted);
+    font-size: .9rem;
+    pointer-events: none;
+  }
+
+  .filter-btn {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: .65rem 1.1rem;
+    color: var(--text2);
+    font-size: .8rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all .2s;
+    display: flex;
+    align-items: center;
+    gap: .4rem;
+    white-space: nowrap;
+  }
+
+  .filter-btn:hover, .filter-btn.active {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  /* ─── CHARTS GRID ─── */
+  .charts-grid {
+    display: grid;
+    grid-template-columns: 2fr 1fr;
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+    animation: fadeUp .5s ease .1s both;
+  }
+
+  @media (max-width: 900px) { .charts-grid { grid-template-columns: 1fr; } }
+
+  .chart-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 1.4rem;
+  }
+
+  .chart-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 1.2rem;
+  }
+
+  .chart-title {
+    font-size: .8rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: .1em;
+    color: var(--text2);
+  }
+
+  .chart-legend {
+    display: flex;
+    gap: 1rem;
+  }
+
+  .legend-dot {
+    display: flex;
+    align-items: center;
+    gap: .35rem;
+    font-size: .72rem;
+    color: var(--text2);
+  }
+
+  .dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+  }
+
+  /* ─── TABLE ─── */
+  .table-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    overflow: hidden;
+    animation: fadeUp .5s ease .15s both;
+  }
+
+  .table-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 1.2rem 1.4rem;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .table-title {
+    font-size: .8rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: .1em;
+    color: var(--text2);
+  }
+
+  .table-count {
+    font-size: .75rem;
+    color: var(--muted);
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  .table-wrap {
+    overflow-x: auto;
+    max-height: 420px;
+    overflow-y: auto;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: .82rem;
+  }
+
+  thead {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+  }
+
+  thead th {
+    background: var(--surface);
+    color: var(--text2);
+    font-size: .7rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: .08em;
+    padding: .75rem 1rem;
+    text-align: left;
+    white-space: nowrap;
+    cursor: pointer;
+    user-select: none;
+    transition: color .2s;
+  }
+
+  thead th:hover { color: var(--accent); }
+
+  tbody tr {
+    border-bottom: 1px solid var(--border);
+    transition: background .15s;
+  }
+
+  tbody tr:last-child { border-bottom: none; }
+  tbody tr:hover { background: rgba(212,160,23,.04); }
+
+  tbody td {
+    padding: .65rem 1rem;
+    color: var(--text);
+    white-space: nowrap;
+  }
+
+  .td-contrato {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: .75rem;
+    color: var(--text2);
+    max-width: 200px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .td-num {
+    font-family: 'JetBrains Mono', monospace;
+    text-align: right;
+  }
+
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: .2rem .55rem;
+    border-radius: 6px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: .72rem;
+    font-weight: 600;
+  }
+
+  .pill-green { background: rgba(34,197,94,.12); color: var(--green); }
+  .pill-red   { background: rgba(239,68,68,.12);  color: var(--red);   }
+  .pill-gray  { background: rgba(75,85,99,.15);   color: var(--muted); }
+
+  /* ─── LOADING ─── */
+  #loading-overlay {
+    display: none;
+    position: fixed; inset: 0;
+    background: rgba(10,14,26,.85);
+    z-index: 200;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    gap: 1rem;
+    backdrop-filter: blur(6px);
+  }
+
+  .spinner {
+    width: 44px; height: 44px;
+    border: 3px solid var(--border);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin .7s linear infinite;
+  }
+
+  .loading-text {
+    font-size: .85rem;
+    color: var(--text2);
+    letter-spacing: .05em;
+  }
+
+  /* ─── ANIMATIONS ─── */
+  @keyframes fadeDown {
+    from { opacity:0; transform:translateY(-16px); }
+    to   { opacity:1; transform:translateY(0);     }
+  }
+  @keyframes fadeUp {
+    from { opacity:0; transform:translateY(16px); }
+    to   { opacity:1; transform:translateY(0);    }
+  }
+  @keyframes float {
+    0%,100% { transform:translateY(0);   }
+    50%      { transform:translateY(-8px); }
+  }
+  @keyframes spin {
+    to { transform: rotate(360deg); }
+  }
+
+  /* scrollbar */
+  ::-webkit-scrollbar { width: 5px; height: 5px; }
+  ::-webkit-scrollbar-track { background: var(--surface); }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--muted); }
+
+  .no-data {
+    padding: 3rem;
+    text-align: center;
+    color: var(--muted);
+    font-size: .85rem;
+  }
+
+  /* second chart row */
+  .charts-row2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+    animation: fadeUp .5s ease .12s both;
+  }
+  @media (max-width: 700px) { .charts-row2 { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+
+<!-- LOADING -->
+<div id="loading-overlay">
+  <div class="spinner"></div>
+  <div class="loading-text">Processando planilha…</div>
+</div>
+
+<!-- UPLOAD SCREEN -->
+<div id="upload-screen">
+  <div class="upload-bg"></div>
+
+  <div class="logo-block">
+    <div class="logo-icon">🐔</div>
+    <div class="logo-name">PLUMA</div>
+    <div class="logo-sub">Painel de Viabilidade · Recria</div>
+  </div>
+
+  <div class="drop-zone" id="drop-zone">
+    <div class="drop-inner" id="drop-inner">
+      <span class="drop-icon">📊</span>
+      <div class="drop-title">Importe sua planilha de viabilidade</div>
+      <div class="drop-sub">Arraste o arquivo aqui ou clique para selecionar</div>
+      <button class="btn-upload" onclick="document.getElementById('file-input').click()">
+        ↑ Selecionar arquivo
+      </button>
+      <div class="format-badge">
+        Formatos aceitos <span class="badge">.xlsx</span> <span class="badge">.xls</span>
+      </div>
+    </div>
+    <input type="file" id="file-input" accept=".xlsx,.xls">
+  </div>
+</div>
+
+<!-- DASHBOARD -->
+<div id="dashboard">
+  <header>
+    <div class="header-left">
+      <div class="header-logo">🐔</div>
+      <div>
+        <div class="header-title">PLUMA</div>
+        <div class="header-subtitle">Viabilidade · Recria</div>
+      </div>
+    </div>
+    <button class="btn-new" id="btn-new-file">
+      ↩ Carregar novo arquivo
+    </button>
+  </header>
+
+  <div class="main">
+    <!-- KPIs -->
+    <div class="kpi-row" id="kpi-row"></div>
+
+    <!-- Toolbar -->
+    <div class="toolbar">
+      <div class="search-box">
+        <span class="search-icon">🔍</span>
+        <input type="text" id="search-input" placeholder="Buscar contrato…">
+      </div>
+      <button class="filter-btn active" data-filter="all">Todos</button>
+      <button class="filter-btn" data-filter="above">Índice Fêmea ≥ 100</button>
+      <button class="filter-btn" data-filter="below">Índice Fêmea &lt; 100</button>
+      <button class="filter-btn" data-filter="complete">Fêmea + Macho</button>
+    </div>
+
+    <!-- Charts row 1 -->
+    <div class="charts-grid">
+      <div class="chart-card">
+        <div class="chart-header">
+          <span class="chart-title">Índice de Viabilidade por Lote</span>
+          <div class="chart-legend">
+            <span class="legend-dot"><span class="dot" style="background:var(--female)"></span>Fêmea</span>
+            <span class="legend-dot"><span class="dot" style="background:var(--male)"></span>Macho</span>
+          </div>
+        </div>
+        <canvas id="chart-index" height="200"></canvas>
+      </div>
+      <div class="chart-card">
+        <div class="chart-header">
+          <span class="chart-title">Distribuição Índice Fêmea</span>
+        </div>
+        <canvas id="chart-dist" height="200"></canvas>
+      </div>
+    </div>
+
+    <!-- Charts row 2 -->
+    <div class="charts-row2">
+      <div class="chart-card">
+        <div class="chart-header">
+          <span class="chart-title">Viab. Real vs Padrão — Fêmea</span>
+          <div class="chart-legend">
+            <span class="legend-dot"><span class="dot" style="background:var(--female)"></span>Real</span>
+            <span class="legend-dot"><span class="dot" style="background:rgba(212,160,23,.3)"></span>Padrão</span>
+          </div>
+        </div>
+        <canvas id="chart-viab-f" height="180"></canvas>
+      </div>
+      <div class="chart-card">
+        <div class="chart-header">
+          <span class="chart-title">Viab. Real vs Padrão — Macho</span>
+          <div class="chart-legend">
+            <span class="legend-dot"><span class="dot" style="background:var(--male)"></span>Real</span>
+            <span class="legend-dot"><span class="dot" style="background:rgba(59,130,246,.3)"></span>Padrão</span>
+          </div>
+        </div>
+        <canvas id="chart-viab-m" height="180"></canvas>
+      </div>
+    </div>
+
+    <!-- Table -->
+    <div class="table-card">
+      <div class="table-header">
+        <span class="table-title">Detalhamento por Contrato</span>
+        <span class="table-count" id="table-count"></span>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th onclick="sortTable('contrato')">Contrato ↕</th>
+              <th onclick="sortTable('viabF')" style="text-align:right">%Viab. Fêmea ↕</th>
+              <th onclick="sortTable('padraoF')" style="text-align:right">%Padrão F ↕</th>
+              <th onclick="sortTable('indiceF')" style="text-align:right">%Índice F ↕</th>
+              <th onclick="sortTable('viabM')" style="text-align:right">%Viab. Macho ↕</th>
+              <th onclick="sortTable('padraoM')" style="text-align:right">%Padrão M ↕</th>
+              <th onclick="sortTable('indiceM')" style="text-align:right">%Índice M ↕</th>
+              <th style="text-align:center">Status F</th>
+              <th style="text-align:center">Status M</th>
+            </tr>
+          </thead>
+          <tbody id="table-body"></tbody>
+        </table>
+        <div class="no-data" id="no-data" style="display:none">Nenhum resultado encontrado.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ─── STATE ───────────────────────────────────────────────────────────────────
+let allData = [];
+let filtered = [];
+let sortKey = 'contrato';
+let sortDir = 1;
+let activeFilter = 'all';
+let charts = {};
+
+// ─── UPLOAD / DRAG-DROP ───────────────────────────────────────────────────────
+const dropInner = document.getElementById('drop-inner');
+const fileInput = document.getElementById('file-input');
+const dropZone  = document.getElementById('drop-zone');
+
+dropZone.addEventListener('dragover', e => { e.preventDefault(); dropInner.classList.add('drag-over'); });
+dropZone.addEventListener('dragleave', () => dropInner.classList.remove('drag-over'));
+dropZone.addEventListener('drop', e => {
+  e.preventDefault();
+  dropInner.classList.remove('drag-over');
+  const f = e.dataTransfer.files[0];
+  if (f) processFile(f);
+});
+
+fileInput.addEventListener('change', e => {
+  if (e.target.files[0]) processFile(e.target.files[0]);
+});
+
+document.getElementById('btn-new-file').addEventListener('click', () => {
+  showUpload();
+  fileInput.value = '';
+});
+
+// ─── PROCESS FILE ─────────────────────────────────────────────────────────────
+function processFile(file) {
+  showLoading(true);
+  setTimeout(() => {
+    const reader = new FileReader();
+    reader.onload = e => {
+      try {
+        const wb = XLSX.read(e.target.result, { type: 'binary' });
+        const ws = wb.Sheets[wb.SheetNames[0]];
+        const rows = XLSX.utils.sheet_to_json(ws, { defval: null });
+        allData = parseRows(rows);
+        filtered = [...allData];
+        showDashboard();
+        renderAll();
+      } catch(err) {
+        showLoading(false);
+        alert('Erro ao processar arquivo: ' + err.message);
+      }
+    };
+    reader.readAsBinaryString(file);
+  }, 300);
+}
+
+function parseRows(rows) {
+  const colMap = {
+    contrato: row => row['CONT_RECRIA.DS_CONTRATO'] ?? row[Object.keys(row)[0]],
+    viabF:    row => toNum(row['%Viab. Femea']  ?? row['%Viab. Fêmea']),
+    padraoF:  row => toNum(row['%Padrão Viab. Fêmea'] ?? row['%Padrao Viab. Femea']),
+    indiceF:  row => toNum(row['%Indice Viab. Femea'] ?? row['%Índice Viab. Fêmea']),
+    viabM:    row => toNum(row['%Viab. Macho']),
+    padraoM:  row => toNum(row['%Padrão Viab. Macho'] ?? row['%Padrao Viab. Macho']),
+    indiceM:  row => toNum(row['%Indice Viab. Macho'] ?? row['%Índice Viab. Macho']),
+  };
+
+  return rows
+    .map(row => ({
+      contrato: String(colMap.contrato(row) ?? '').trim(),
+      viabF:    colMap.viabF(row),
+      padraoF:  colMap.padraoF(row),
+      indiceF:  colMap.indiceF(row),
+      viabM:    colMap.viabM(row),
+      padraoM:  colMap.padraoM(row),
+      indiceM:  colMap.indiceM(row),
+    }))
+    .filter(r => r.contrato && r.contrato !== 'undefined')
+    .filter(r => isReasonable(r.viabF) || isReasonable(r.indiceF) || isReasonable(r.padraoF));
+}
+
+function toNum(v) {
+  if (v === null || v === undefined || v === '') return null;
+  const n = parseFloat(String(v).replace(',', '.'));
+  return isNaN(n) ? null : n;
+}
+
+// Filter out crazy outliers (> 200 or < 0) for display
+function isReasonable(v) {
+  return v !== null && v >= 0 && v <= 200;
+}
+
+function safeVal(v) {
+  return (v !== null && isReasonable(v)) ? v : null;
+}
+
+// ─── SCREENS ─────────────────────────────────────────────────────────────────
+function showUpload() {
+  document.getElementById('upload-screen').style.display = 'flex';
+  document.getElementById('dashboard').style.display = 'none';
+  showLoading(false);
+}
+
+function showDashboard() {
+  document.getElementById('upload-screen').style.display = 'none';
+  document.getElementById('dashboard').style.display = 'block';
+  showLoading(false);
+}
+
+function showLoading(v) {
+  document.getElementById('loading-overlay').style.display = v ? 'flex' : 'none';
+}
+
+// ─── RENDER ALL ───────────────────────────────────────────────────────────────
+function renderAll() {
+  renderKPIs();
+  renderCharts();
+  renderTable();
+}
+
+// ─── KPIs ─────────────────────────────────────────────────────────────────────
+function renderKPIs() {
+  const d = filtered;
+  const fVals = d.map(r => r.indiceF).filter(v => v !== null && isReasonable(v));
+  const mVals = d.map(r => r.indiceM).filter(v => v !== null && isReasonable(v));
+  const vfVals = d.map(r => r.viabF).filter(v => v !== null && isReasonable(v));
+  const vmVals = d.map(r => r.viabM).filter(v => v !== null && isReasonable(v));
+
+  const avg = arr => arr.length ? (arr.reduce((a,b)=>a+b,0)/arr.length).toFixed(2) : '—';
+  const pct = (arr, fn) => arr.length ? ((arr.filter(fn).length / arr.length)*100).toFixed(1)+'%' : '—';
+
+  const aboveF = fVals.filter(v => v >= 100).length;
+  const aboveM = mVals.filter(v => v >= 100).length;
+
+  document.getElementById('kpi-row').innerHTML = `
+    <div class="kpi">
+      <div class="kpi-icon">🐔</div>
+      <div class="kpi-label">Total de Lotes</div>
+      <div class="kpi-value">${d.length}</div>
+      <div class="kpi-meta">${fVals.length} com índice fêmea</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-icon">📈</div>
+      <div class="kpi-label">Índice Médio Fêmea</div>
+      <div class="kpi-value" style="color:var(--female)">${avg(fVals)}</div>
+      <div class="kpi-meta">Padrão: ${avg(d.map(r=>r.padraoF).filter(v=>v&&isReasonable(v)))}</div>
+    </div>
+    <div class="kpi blue">
+      <div class="kpi-icon">📊</div>
+      <div class="kpi-label">Índice Médio Macho</div>
+      <div class="kpi-value">${avg(mVals)}</div>
+      <div class="kpi-meta">Padrão: ${avg(d.map(r=>r.padraoM).filter(v=>v&&isReasonable(v)))}</div>
+    </div>
+    <div class="kpi green">
+      <div class="kpi-icon">✅</div>
+      <div class="kpi-label">Fêmeas Acima Padrão</div>
+      <div class="kpi-value">${aboveF}</div>
+      <div class="kpi-meta">${fVals.length ? ((aboveF/fVals.length)*100).toFixed(1) : 0}% dos lotes</div>
+    </div>
+    <div class="kpi ${aboveM/Math.max(mVals.length,1) >= .5 ? 'green' : 'red'}">
+      <div class="kpi-icon">🎯</div>
+      <div class="kpi-label">Machos Acima Padrão</div>
+      <div class="kpi-value">${aboveM}</div>
+      <div class="kpi-meta">${mVals.length ? ((aboveM/mVals.length)*100).toFixed(1) : 0}% dos lotes</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-icon">📉</div>
+      <div class="kpi-label">Viab. Média Fêmea</div>
+      <div class="kpi-value" style="font-size:1.4rem;color:var(--female)">${avg(vfVals)}</div>
+      <div class="kpi-meta">Viab. Média Macho: ${avg(vmVals)}</div>
+    </div>
+  `;
+}
+
+// ─── CHARTS ───────────────────────────────────────────────────────────────────
+function destroyCharts() {
+  Object.values(charts).forEach(c => c.destroy());
+  charts = {};
+}
+
+function renderCharts() {
+  destroyCharts();
+
+  // Limit to 40 points for readability
+  const sample = filtered
+    .filter(r => safeVal(r.indiceF) || safeVal(r.indiceM))
+    .slice(0, 40);
+
+  const labels = sample.map(r => r.contrato.length > 12 ? r.contrato.slice(0,12)+'…' : r.contrato);
+
+  // Chart 1: Index bar
+  charts.index = new Chart(document.getElementById('chart-index'), {
+    type: 'bar',
+    data: {
+      labels,
+      datasets: [
+        {
+          label: 'Índice Fêmea',
+          data: sample.map(r => safeVal(r.indiceF)),
+          backgroundColor: 'rgba(212,160,23,.75)',
+          borderColor: 'rgba(212,160,23,1)',
+          borderWidth: 1,
+          borderRadius: 4,
+        },
+        {
+          label: 'Índice Macho',
+          data: sample.map(r => safeVal(r.indiceM)),
+          backgroundColor: 'rgba(59,130,246,.65)',
+          borderColor: 'rgba(59,130,246,1)',
+          borderWidth: 1,
+          borderRadius: 4,
+        }
+      ]
+    },
+    options: chartOpts({
+      plugins: {
+        annotation: {
+          annotations: {
+            line100: {
+              type: 'line',
+              yMin: 100, yMax: 100,
+              borderColor: 'rgba(255,255,255,.2)',
+              borderWidth: 1,
+              borderDash: [4,4],
+            }
+          }
+        }
+      }
+    })
+  });
+
+  // Chart 2: Distribution donut
+  const fIdxs = filtered.map(r => r.indiceF).filter(v => v !== null && isReasonable(v));
+  const above = fIdxs.filter(v => v >= 100).length;
+  const below = fIdxs.length - above;
+
+  charts.dist = new Chart(document.getElementById('chart-dist'), {
+    type: 'doughnut',
+    data: {
+      labels: ['Acima de 100', 'Abaixo de 100'],
+      datasets: [{
+        data: [above, below],
+        backgroundColor: ['rgba(34,197,94,.8)', 'rgba(239,68,68,.7)'],
+        borderColor: ['#22c55e', '#ef4444'],
+        borderWidth: 2,
+        hoverOffset: 6,
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: true,
+      cutout: '65%',
+      plugins: {
+        legend: { position: 'bottom', labels: { color: '#94a3b8', font: { size: 11 }, padding: 12 } },
+        tooltip: { callbacks: {
+          label: ctx => ` ${ctx.label}: ${ctx.raw} lotes (${fIdxs.length ? ((ctx.raw/fIdxs.length)*100).toFixed(1) : 0}%)`
+        }}
+      }
+    }
+  });
+
+  // Chart 3: Viab F real vs padrão line
+  const sampleL = filtered.filter(r => safeVal(r.viabF) && safeVal(r.padraoF)).slice(0, 35);
+  const labelsL = sampleL.map(r => r.contrato.length > 10 ? r.contrato.slice(0,10)+'…' : r.contrato);
+
+  charts.viabF = new Chart(document.getElementById('chart-viab-f'), {
+    type: 'line',
+    data: {
+      labels: labelsL,
+      datasets: [
+        {
+          label: 'Real',
+          data: sampleL.map(r => safeVal(r.viabF)),
+          borderColor: 'rgba(212,160,23,1)',
+          backgroundColor: 'rgba(212,160,23,.08)',
+          borderWidth: 2,
+          pointRadius: 2,
+          fill: true,
+          tension: .4,
+        },
+        {
+          label: 'Padrão',
+          data: sampleL.map(r => safeVal(r.padraoF)),
+          borderColor: 'rgba(212,160,23,.35)',
+          borderDash: [5,4],
+          borderWidth: 1.5,
+          pointRadius: 0,
+          fill: false,
+          tension: .4,
+        }
+      ]
+    },
+    options: chartOpts()
+  });
+
+  // Chart 4: Viab M real vs padrão
+  const sampleM = filtered.filter(r => safeVal(r.viabM) && safeVal(r.padraoM)).slice(0, 35);
+  const labelsM = sampleM.map(r => r.contrato.length > 10 ? r.contrato.slice(0,10)+'…' : r.contrato);
+
+  charts.viabM = new Chart(document.getElementById('chart-viab-m'), {
+    type: 'line',
+    data: {
+      labels: labelsM,
+      datasets: [
+        {
+          label: 'Real',
+          data: sampleM.map(r => safeVal(r.viabM)),
+          borderColor: 'rgba(59,130,246,1)',
+          backgroundColor: 'rgba(59,130,246,.08)',
+          borderWidth: 2,
+          pointRadius: 2,
+          fill: true,
+          tension: .4,
+        },
+        {
+          label: 'Padrão',
+          data: sampleM.map(r => safeVal(r.padraoM)),
+          borderColor: 'rgba(59,130,246,.35)',
+          borderDash: [5,4],
+          borderWidth: 1.5,
+          pointRadius: 0,
+          fill: false,
+          tension: .4,
+        }
+      ]
+    },
+    options: chartOpts()
+  });
+}
+
+function chartOpts(extra = {}) {
+  return {
+    responsive: true,
+    maintainAspectRatio: true,
+    interaction: { mode: 'index', intersect: false },
+    plugins: {
+      legend: { display: false },
+      tooltip: {
+        backgroundColor: '#161e2e',
+        borderColor: '#1f2d42',
+        borderWidth: 1,
+        titleColor: '#e2e8f0',
+        bodyColor: '#94a3b8',
+        padding: 10,
+      },
+      ...extra.plugins
+    },
+    scales: {
+      x: {
+        ticks: { color: '#4b5563', font: { size: 9 }, maxRotation: 45, minRotation: 30 },
+        grid: { color: 'rgba(31,45,66,.6)' },
+      },
+      y: {
+        ticks: { color: '#4b5563', font: { size: 10 } },
+        grid: { color: 'rgba(31,45,66,.6)' },
+      }
+    },
+    ...extra
+  };
+}
+
+// ─── TABLE ────────────────────────────────────────────────────────────────────
+function renderTable() {
+  const data = [...filtered].sort((a, b) => {
+    const av = a[sortKey], bv = b[sortKey];
+    if (av === null && bv === null) return 0;
+    if (av === null) return 1;
+    if (bv === null) return -1;
+    return (av > bv ? 1 : av < bv ? -1 : 0) * sortDir;
+  });
+
+  document.getElementById('table-count').textContent = `${data.length} registro${data.length !== 1 ? 's' : ''}`;
+
+  const tbody = document.getElementById('table-body');
+  const noData = document.getElementById('no-data');
+
+  if (!data.length) {
+    tbody.innerHTML = '';
+    noData.style.display = 'block';
+    return;
+  }
+  noData.style.display = 'none';
+
+  tbody.innerHTML = data.map(r => {
+    const statusF = r.indiceF === null ? 'pill-gray' : r.indiceF >= 100 ? 'pill-green' : 'pill-red';
+    const statusM = r.indiceM === null ? 'pill-gray' : r.indiceM >= 100 ? 'pill-green' : 'pill-red';
+    const labelF  = r.indiceF === null ? '—' : r.indiceF >= 100 ? '▲ OK' : '▼ Baixo';
+    const labelM  = r.indiceM === null ? '—' : r.indiceM >= 100 ? '▲ OK' : '▼ Baixo';
+
+    return `<tr>
+      <td class="td-contrato" title="${r.contrato}">${r.contrato}</td>
+      <td class="td-num">${fmt(r.viabF)}</td>
+      <td class="td-num">${fmt(r.padraoF)}</td>
+      <td class="td-num" style="color:${colorIdx(r.indiceF)}">${fmt(r.indiceF)}</td>
+      <td class="td-num">${fmt(r.viabM)}</td>
+      <td class="td-num">${fmt(r.padraoM)}</td>
+      <td class="td-num" style="color:${colorIdx(r.indiceM)}">${fmt(r.indiceM)}</td>
+      <td style="text-align:center"><span class="pill ${statusF}">${labelF}</span></td>
+      <td style="text-align:center"><span class="pill ${statusM}">${labelM}</span></td>
+    </tr>`;
+  }).join('');
+}
+
+function fmt(v) {
+  if (v === null) return '<span style="color:var(--muted)">—</span>';
+  return v.toFixed(2);
+}
+
+function colorIdx(v) {
+  if (v === null) return 'var(--muted)';
+  if (v >= 100) return 'var(--green)';
+  return 'var(--red)';
+}
+
+function sortTable(key) {
+  if (sortKey === key) sortDir *= -1;
+  else { sortKey = key; sortDir = 1; }
+  renderTable();
+}
+
+// ─── SEARCH + FILTER ─────────────────────────────────────────────────────────
+document.getElementById('search-input').addEventListener('input', applyFilters);
+
+document.querySelectorAll('.filter-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    activeFilter = btn.dataset.filter;
+    applyFilters();
+  });
+});
+
+function applyFilters() {
+  const q = document.getElementById('search-input').value.toLowerCase();
+
+  filtered = allData.filter(r => {
+    if (q && !r.contrato.toLowerCase().includes(q)) return false;
+    if (activeFilter === 'above')    return r.indiceF !== null && r.indiceF >= 100;
+    if (activeFilter === 'below')    return r.indiceF !== null && r.indiceF < 100;
+    if (activeFilter === 'complete') return r.viabF !== null && r.viabM !== null;
+    return true;
+  });
+
+  renderKPIs();
+  renderCharts();
+  renderTable();
+}
+</script>
+</body>
+</html>
